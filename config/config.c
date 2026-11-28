@@ -1412,18 +1412,6 @@ VOID ReadConfig(CHAR16 *FileName)
 
             GlobalConfig.EnableAndLockVMX = HandleBoolean(TokenList, TokenCount);
         }
-        else if (MrdStrEqualsCI(TokenList[0], L"spoof_osx_version")) {
-#if MERIDIAN_DEBUG > 0
-            if (!OuterLoop) {
-                UpdatedToken =
-                    LogUpdate(TokenList[0], NotRunBefore, (AppleFirmware) ? TRUE : FALSE);
-            }
-#endif
-
-            if (AppleFirmware) {
-                HandleString(TokenList, TokenCount, &(GlobalConfig.SpoofOSXVersion));
-            }
-        }
         else if (MrdStrEqualsCI(TokenList[0], L"support_gzipped_loaders")) {
 #if MERIDIAN_DEBUG > 0
             if (!OuterLoop) {

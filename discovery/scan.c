@@ -407,7 +407,7 @@ static VOID ReconcileHackintoshMacOS(VOID)
     MERIDIAN_MENU_ENTRY *MenuEntry;
     MERIDIAN_MENU_ENTRY *RemovedEntry;
 
-    if (AppleFirmware || !HasMacOS || !HasOpenCore) {
+    if (!HasMacOS || !HasOpenCore) {
 
         return;
     }

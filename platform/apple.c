@@ -354,7 +354,7 @@ EFI_STATUS SetAppleOSInfo(VOID)
         return EFI_OUT_OF_RESOURCES;
     }
 
-    MergeStrings(&AppleVersionOS, GlobalConfig.SpoofOSXVersion, ' ');
+    MergeStrings(&AppleVersionOS, L"10.9", ' ');
 
     MacVersionStr = AllocateZeroPool((StrLen(AppleVersionOS) + 1) * sizeof(CHAR8));
     if (MacVersionStr == NULL) {

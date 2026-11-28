@@ -646,6 +646,9 @@ EFI_STATUS StartEFIImage(IN MERIDIAN_VOLUME *Volume, IN CHAR16 *Filename, IN CHA
                 (FullLoadOptions != NULL) ? (UINT32)StrSize(FullLoadOptions) : 0;
 
             if (IsBoot) {
+                if (OSType != 'M' && OSType != 'O') {
+                    SetAppleOSInfo();
+                }
 
                 BOOLEAN HideSplash =
                     ((GlobalConfig.DisableBootLogo & DISABLE_BOOTLOGO_ALL) ==

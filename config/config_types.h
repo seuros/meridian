@@ -94,7 +94,6 @@ typedef struct
     CHAR16 *LinuxPrefixes;
     CHAR16 *LinuxMatchPatterns;
     CHAR16 *ExtraKernelVersionStrings;
-    CHAR16 *SpoofOSXVersion;
     UINT32_LIST *CsrValues;
     UINTN ShowTools[NUM_TOOLS];
     CHAR8 ScanFor[NUM_SCAN_OPTIONS];

@@ -1127,15 +1127,6 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
 
     ScanVolumes();
 
-    if (GlobalConfig.SpoofOSXVersion != NULL && GlobalConfig.SpoofOSXVersion[0] != L'\0') {
-        Status = SetAppleOSInfo();
-
-#if MERIDIAN_DEBUG > 0
-        INFO_LOG("INFO: Spoof Mac OS Version ... %r", Status);
-        INFO_LOG("\n\n");
-#endif
-    }
-
     if (GlobalConfig.DirectBoot) {
 
         if (GlobalConfig.ScreensaverTime != 0) {

@@ -87,7 +87,6 @@ MERIDIAN_CONFIG GlobalConfig = {
     .LinuxPrefixes = NULL,
     .LinuxMatchPatterns = NULL,
     .ExtraKernelVersionStrings = NULL,
-    .SpoofOSXVersion = NULL,
     .CsrValues = NULL,
     .ShowTools = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 
