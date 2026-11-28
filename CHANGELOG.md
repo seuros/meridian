@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026.12.3](https://github.com/seuros/meridian/compare/v2026.12.2...v2026.12.3) (2026-11-28)
+
+
+### Features
+
+* **apple:** claim Mac OS to firmware at launch, drop spoof_osx_version, hide native macOS when OpenCore is present ([d871bfb](https://github.com/seuros/meridian/commit/d871bfb28815d261e538751760f6929ccd54d8bf))
+
 ## [2026.12.2](https://github.com/seuros/meridian/compare/v2026.12.1...v2026.12.2) (2026-11-26)
 
 
