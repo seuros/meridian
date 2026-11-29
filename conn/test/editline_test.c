@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Abdelkader Boudih <oss@seuros.com>
 
+#include "conn_core.h"
+
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
 
-#include "conn_core.h"
 #include "conn_test_helpers.h"
 
 static ConnEvent ev_text(UINT32 ch) {
@@ -30,6 +31,7 @@ int main(void) {
     assert(m.len == 2 && m.cursor == 2);
     assert(strcmp(m.title, "Arch Linux") == 0);
     assert(m.status == CONN_EDIT_ACTIVE);
+    assert(conn_line_edit_update(&m, ev_key(CONN_KEY_UP)) == CONN_ACT_NONE);
 
     type(&m, " quiet");
     assert(strcmp(m.buf, "ro quiet") == 0 && m.len == 8 && m.cursor == 8);
@@ -51,8 +53,10 @@ int main(void) {
 
     conn_line_edit_update(&m, ev_key(CONN_KEY_END));
     assert(m.cursor == 7);
-    conn_line_edit_update(&m, ev_text(0x09));
-    assert(m.len == 7);
+    assert(conn_line_edit_update(&m, ev_tick()) == CONN_ACT_REDRAW);
+    assert(!m.cursor_on);
+    assert(conn_line_edit_update(&m, ev_text(0x09)) == CONN_ACT_REDRAW);
+    assert(m.len == 7 && m.cursor_on);
 
     conn_line_edit_init(&m, "", "", "", "");
     for (int i = 0; i < CONN_EDIT_MAX + 50; i++) conn_line_edit_update(&m, ev_text('x'));
@@ -60,9 +64,10 @@ int main(void) {
 
     assert(m.first > 0 && m.cursor - m.first < (UINTN)(CONN_COLS - 3 - 8));
 
-    conn_line_edit_update(&m, ev_key(CONN_KEY_ENTER));
+    assert(conn_line_edit_update(&m, ev_key(CONN_KEY_ENTER)) == CONN_ACT_REDRAW);
     assert(m.status == CONN_EDIT_COMMITTED);
     assert(conn_line_edit_update(&m, ev_text('z')) == CONN_ACT_NONE);
+    assert(conn_line_edit_update(&m, ev_tick()) == CONN_ACT_NONE);
 
     conn_line_edit_init(&m, "abc", "", "", "");
     conn_line_edit_update(&m, ev_key(CONN_KEY_ESCAPE));

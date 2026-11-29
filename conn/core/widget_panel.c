@@ -1,19 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Abdelkader Boudih <oss@seuros.com>
 
-#include "conn_core.h"
 #include "widget_internal.h"
 
 #define PANEL_BODY_TOP 5
 #define PANEL_BODY_ROWS 15
 #define PANEL_ACT_ROW (CONN_ROWS - 4)
-
-typedef enum
-{
-    PANEL_ST_ACTIVE = 0,
-    PANEL_ST_CHOSEN = 1,
-    PANEL_ST_CANCELLED = 2,
-} PanelSmState;
 
 typedef enum
 {
@@ -41,7 +33,6 @@ typedef enum
     PANEL_A_CHOOSE_ENTER = 2,
     PANEL_A_CANCEL = 3,
     PANEL_A_CHOOSE_DIGIT = 4,
-    PANEL_A_NOOP_REDRAW = 5,
 } PanelSmAction;
 
 static UINTN pn_len(const char *s)
@@ -71,18 +62,18 @@ static bool guard_digit_valid(const state_machine_t *m, state_machine_event_id_t
                               const void *payload)
 {
     const ConnPanel *p = (const ConnPanel *)state_machine_userdata(m);
-    const ConnWidgetDispatch *ctx = (const ConnWidgetDispatch *)payload;
+    const ConnEvent *key = payload;
     (void)ev;
-    if (p == NULL || ctx == NULL)
+    if (p == NULL || key == NULL)
         return false;
-    return ctx->digit >= 1 && (UINTN)ctx->digit <= p->act_count;
+    return key->digit >= 1 && (UINTN)key->digit <= p->act_count;
 }
 
 static void action_scroll(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnPanel *p = panel_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
-    if (p == NULL || ctx == NULL)
+    (void)payload;
+    if (p == NULL)
         return;
     switch (ev) {
     case PANEL_EV_KEY_UP:
@@ -103,14 +94,13 @@ static void action_scroll(const state_machine_t *m, state_machine_event_id_t ev,
     default:
         break;
     }
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_act_nav(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnPanel *p = panel_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
-    if (p == NULL || ctx == NULL)
+    (void)payload;
+    if (p == NULL)
         return;
     if (ev == PANEL_EV_KEY_LEFT) {
         if (p->selected > 0)
@@ -120,111 +110,78 @@ static void action_act_nav(const state_machine_t *m, state_machine_event_id_t ev
         if (p->selected + 1 < p->act_count)
             p->selected++;
     }
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_choose_enter(const state_machine_t *m, state_machine_event_id_t ev,
                                 void *payload)
 {
     ConnPanel *p = panel_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (p == NULL || ctx == NULL)
+    if (p == NULL)
         return;
     p->status = CONN_PANEL_CHOSEN;
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_cancel(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnPanel *p = panel_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (p == NULL || ctx == NULL)
+    if (p == NULL)
         return;
     p->status = CONN_PANEL_CANCELLED;
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_choose_digit(const state_machine_t *m, state_machine_event_id_t ev,
                                 void *payload)
 {
     ConnPanel *p = panel_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
+    const ConnEvent *key = payload;
     (void)ev;
-    if (p == NULL || ctx == NULL)
+    if (p == NULL || key == NULL)
         return;
-    p->selected = (UINTN)(ctx->digit - 1);
+    p->selected = (UINTN)(key->digit - 1);
     p->status = CONN_PANEL_CHOSEN;
-    ctx->command = CONN_ACT_REDRAW;
 }
-
-static const state_machine_state_id_t SrcActive[] = {PANEL_ST_ACTIVE};
 
 static const state_machine_guard_id_t GuardHasActions[] = {PANEL_G_HAS_ACTIONS};
 static const state_machine_guard_id_t GuardDigitValid[] = {PANEL_G_DIGIT_VALID};
 
 static const state_machine_transition_def_t ScrollTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, PANEL_ST_ACTIVE, PANEL_A_SCROLL, 0),
+    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, PANEL_A_SCROLL, 0),
 };
 
 static const state_machine_transition_def_t ActNavTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, PANEL_ST_ACTIVE, PANEL_A_ACT_NAV, 0),
+    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, PANEL_A_ACT_NAV, 0),
 };
 
 static const state_machine_transition_def_t EnterTransitions[] = {
-    STATE_MACHINE_TRANSITION(SrcActive, 1, GuardHasActions, 1, PANEL_ST_CHOSEN,
+    STATE_MACHINE_TRANSITION(ChoiceActive, 1, GuardHasActions, 1, CHOICE_CHOSEN,
                              PANEL_A_CHOOSE_ENTER, 0),
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, PANEL_ST_ACTIVE, PANEL_A_NOOP_REDRAW, 1),
+    CHOICE_STAY_ACTIVE(1),
 };
 
 static const state_machine_transition_def_t EscapeTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, PANEL_ST_CANCELLED, PANEL_A_CANCEL, 0),
+    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_CANCELLED, PANEL_A_CANCEL, 0),
 };
 
 static const state_machine_transition_def_t DigitTransitions[] = {
-    STATE_MACHINE_TRANSITION(SrcActive, 1, GuardDigitValid, 1, PANEL_ST_CHOSEN,
+    STATE_MACHINE_TRANSITION(ChoiceActive, 1, GuardDigitValid, 1, CHOICE_CHOSEN,
                              PANEL_A_CHOOSE_DIGIT, 0),
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, PANEL_ST_ACTIVE, PANEL_A_NOOP_REDRAW, 1),
+    CHOICE_STAY_ACTIVE(1),
 };
 
 static const state_machine_event_def_t PanelEvents[] = {
-    {.id = PANEL_EV_KEY_UP,
-     .transition_count = 1,
-     .transitions = ScrollTransitions,
-     .name = "key_up"},
-    {.id = PANEL_EV_KEY_DOWN,
-     .transition_count = 1,
-     .transitions = ScrollTransitions,
-     .name = "key_down"},
-    {.id = PANEL_EV_KEY_HOME,
-     .transition_count = 1,
-     .transitions = ScrollTransitions,
-     .name = "key_home"},
-    {.id = PANEL_EV_KEY_END,
-     .transition_count = 1,
-     .transitions = ScrollTransitions,
-     .name = "key_end"},
-    {.id = PANEL_EV_KEY_LEFT,
-     .transition_count = 1,
-     .transitions = ActNavTransitions,
-     .name = "key_left"},
-    {.id = PANEL_EV_KEY_RIGHT,
-     .transition_count = 1,
-     .transitions = ActNavTransitions,
-     .name = "key_right"},
-    {.id = PANEL_EV_KEY_ENTER,
-     .transition_count = 2,
-     .transitions = EnterTransitions,
-     .name = "key_enter"},
-    {.id = PANEL_EV_KEY_ESCAPE,
-     .transition_count = 1,
-     .transitions = EscapeTransitions,
-     .name = "key_escape"},
-    {.id = PANEL_EV_KEY_DIGIT,
-     .transition_count = 2,
-     .transitions = DigitTransitions,
-     .name = "key_digit"},
+    CONN_SM_EVENT(PANEL_EV_KEY_UP, "key_up", ScrollTransitions),
+    CONN_SM_EVENT(PANEL_EV_KEY_DOWN, "key_down", ScrollTransitions),
+    CONN_SM_EVENT(PANEL_EV_KEY_HOME, "key_home", ScrollTransitions),
+    CONN_SM_EVENT(PANEL_EV_KEY_END, "key_end", ScrollTransitions),
+    CONN_SM_EVENT(PANEL_EV_KEY_LEFT, "key_left", ActNavTransitions),
+    CONN_SM_EVENT(PANEL_EV_KEY_RIGHT, "key_right", ActNavTransitions),
+    CONN_SM_EVENT(PANEL_EV_KEY_ENTER, "key_enter", EnterTransitions),
+    CONN_SM_EVENT(PANEL_EV_KEY_ESCAPE, "key_escape", EscapeTransitions),
+    CONN_SM_EVENT(PANEL_EV_KEY_DIGIT, "key_digit", DigitTransitions),
 };
 
 static const state_machine_guard_def_t PanelGuards[] = {
@@ -238,14 +195,13 @@ static const state_machine_action_def_t PanelActions[] = {
     {.fn = action_choose_enter, .name = "choose_enter"},
     {.fn = action_cancel, .name = "cancel"},
     {.fn = action_choose_digit, .name = "choose_digit"},
-    {.fn = conn_widget_action_noop_redraw, .name = "noop_redraw"},
 };
 
 static const state_machine_def_t ConnPanelMachine = {
-    STATE_MACHINE_DEF_HEADER, .name = "conn_panel",       .states = ConnWidgetStates3,
-    .events = PanelEvents,    .guards = PanelGuards,      .actions = PanelActions,
-    .state_count = 3,         .initial = PANEL_ST_ACTIVE, .event_count = 9,
-    .guard_count = 2,         .action_count = 6,
+    STATE_MACHINE_DEF_HEADER, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
+    .name = "conn_panel",
+    .initial = CHOICE_ACTIVE,
+    CONN_SM_TABLES(ChoiceStates, PanelEvents, PanelGuards, PanelActions),
 };
 
 static state_machine_event_id_t event_for_key(ConnKey key)
@@ -308,20 +264,9 @@ VOID conn_panel_set_default(ConnPanel *p, UINTN idx)
 
 ConnCommand conn_panel_update(ConnPanel *p, ConnEvent ev)
 {
-    state_machine_event_id_t sm_ev;
-    ConnWidgetDispatch ctx;
-
     if (p == NULL || ev.type != CONN_EVENT_KEY)
         return CONN_ACT_NONE;
-
-    sm_ev = event_for_key(ev.key);
-    if (sm_ev == STATE_MACHINE_ID_NONE)
-        return CONN_ACT_NONE;
-
-    ctx.digit = ev.digit;
-    ctx.command = CONN_ACT_NONE;
-    (void)state_machine_dispatch(&p->machine, sm_ev, &ctx);
-    return ctx.command;
+    return conn_widget_dispatch(&p->machine, event_for_key(ev.key), &ev);
 }
 
 VOID conn_panel_render(ConnGrid *g, const ConnPanel *p, const ConnTextTheme *th)

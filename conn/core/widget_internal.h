@@ -6,41 +6,36 @@
 
 #include "conn_core.h"
 
-typedef struct
+enum
 {
-    INTN digit;
-    ConnCommand command;
-} ConnWidgetDispatch;
-
-static const state_machine_state_def_t ConnWidgetStates3[] = {
-    {.id = 0,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "active"},
-    {.id = 1,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "chosen"},
-    {.id = 2,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "cancelled"},
+    CHOICE_ACTIVE,
+    CHOICE_CHOSEN,
+    CHOICE_CANCELLED,
 };
 
-static inline void conn_widget_action_noop_redraw(const state_machine_t *m,
-                                                  state_machine_event_id_t ev, void *payload)
+static const state_machine_state_def_t ChoiceStates[] = {
+    CONN_SM_STATE(CHOICE_ACTIVE, "active"),
+    CONN_SM_STATE(CHOICE_CHOSEN, "chosen"),
+    CONN_SM_STATE(CHOICE_CANCELLED, "cancelled"),
+};
+
+static const state_machine_state_id_t ChoiceActive[] = {CHOICE_ACTIVE};
+
+// Unguarded, actionless fallback after a choice guard fails.
+#define CHOICE_STAY_ACTIVE(ord)                                                                    \
+    {.sources = ChoiceActive,                                                                      \
+     .source_count = ARRAY_SIZE(ChoiceActive),                                                     \
+     .target = CHOICE_ACTIVE,                                                                      \
+     .ordinal = (ord)}
+
+// Modal widgets redraw on every accepted transition, even when a guard
+// selects a no-op fallback. Unmapped keys and events after dismissal do not.
+static inline ConnCommand conn_widget_dispatch(state_machine_t *m, state_machine_event_id_t id,
+                                               ConnEvent *event)
 {
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
-    (void)m;
-    (void)ev;
-    if (ctx != NULL)
-        ctx->command = CONN_ACT_REDRAW;
+    if (id == STATE_MACHINE_ID_NONE)
+        return CONN_ACT_NONE;
+    return state_machine_dispatch(m, id, event) == 0 ? CONN_ACT_REDRAW : CONN_ACT_NONE;
 }
 
 #endif

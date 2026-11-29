@@ -23,6 +23,7 @@ BUILD    := build
 STATE_MACHINE := ../libstatemachines/src/state_machine.c
 CORE     := core/paint.c core/grid.c core/widget_clock.c core/widget_editline.c core/widget_list.c core/widget_panel.c core/text_gop.c core/ui.c core/app.c $(STATE_MACHINE) core/conn_run.c
 HOST_PNG := host/shim.c host/main_png.c host/png.c host/scan_mock.c
+RENDER_DEPS := $(CORE) $(HOST_PNG) core/conn_core.h core/widget_internal.h efi/efi_env.h core/font_atlas.h
 
 PNGBIN   := $(BUILD)/conn-host-png
 # Same renderer with the frame version pinned, so the golden survives releases.
@@ -39,10 +40,10 @@ COMPARE  := $(if $(MAGICK),$(MAGICK) compare,compare)
 all: $(PNGBIN)
 
 # deterministic golden-image path: real engine -> fake GOP -> PNG (no SDL)
-$(PNGBIN): $(CORE) $(HOST_PNG) core/conn_core.h efi/efi_env.h core/font_atlas.h ../include/version.h | $(BUILD)
+$(PNGBIN): $(RENDER_DEPS) ../include/version.h | $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $(CORE) $(HOST_PNG)
 
-$(GOLDBIN): $(CORE) $(HOST_PNG) core/conn_core.h efi/efi_env.h core/font_atlas.h | $(BUILD)
+$(GOLDBIN): $(RENDER_DEPS) | $(BUILD)
 	$(CC) $(CFLAGS) '-DCONN_FRAME_VERSION="0.0.0"' -o $@ $(CORE) $(HOST_PNG)
 
 render: $(PNGBIN)

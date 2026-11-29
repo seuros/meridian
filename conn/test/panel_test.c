@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Abdelkader Boudih <oss@seuros.com>
 
+#include "conn_core.h"
+
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
 
-#include "conn_core.h"
 #include "conn_test_helpers.h"
 
 int main(void) {
@@ -14,6 +15,10 @@ int main(void) {
 
     conn_panel_init(&p, "CONFIRM HIDE");
     assert(strcmp(p.title, "CONFIRM HIDE") == 0 && p.status == CONN_PANEL_ACTIVE);
+    assert(conn_panel_update(&p, ev_key(CONN_KEY_ENTER)) == CONN_ACT_REDRAW);
+    assert(p.status == CONN_PANEL_ACTIVE);
+    assert(conn_panel_update(&p, ev_key(CONN_KEY_PAGE_DOWN)) == CONN_ACT_NONE);
+    assert(conn_panel_update(&p, (ConnEvent){.type = CONN_EVENT_TICK}) == CONN_ACT_NONE);
 
     for (int i = 0; i < 30; i++) { snprintf(b, sizeof b, "line %d", i); conn_panel_add_body(&p, b); }
     assert(p.body_count == 30);
@@ -21,6 +26,10 @@ int main(void) {
     assert(conn_panel_add_action(&p, "No"));
     conn_panel_set_default(&p, 9999);
     assert(p.selected == 1);
+
+    assert(conn_panel_update(&p, ev_digit(0)) == CONN_ACT_REDRAW);
+    assert(conn_panel_update(&p, ev_digit(3)) == CONN_ACT_REDRAW);
+    assert(p.status == CONN_PANEL_ACTIVE && p.selected == 1);
 
     conn_panel_update(&p, ev_key(CONN_KEY_DOWN));
     assert(p.body_first == 1);
@@ -37,7 +46,7 @@ int main(void) {
     conn_panel_update(&p, ev_key(CONN_KEY_RIGHT));
     assert(p.selected == 1);
 
-    conn_panel_update(&p, ev_key(CONN_KEY_ENTER));
+    assert(conn_panel_update(&p, ev_key(CONN_KEY_ENTER)) == CONN_ACT_REDRAW);
     assert(p.status == CONN_PANEL_CHOSEN && p.selected == 1);
     assert(conn_panel_update(&p, ev_key(CONN_KEY_LEFT)) == CONN_ACT_NONE);
 

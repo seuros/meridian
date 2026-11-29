@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Abdelkader Boudih <oss@seuros.com>
 
-#include "conn_core.h"
+#include "widget_internal.h"
 
 #define PE_COL 3
 #define BUF_COL 8
@@ -46,12 +46,6 @@ typedef enum
     EDIT_A_NOOP_REDRAW = 7,
 } EditSmAction;
 
-typedef struct
-{
-    UINT32 ch;
-    ConnCommand command;
-} ConnEditDispatch;
-
 static UINTN sl_len(const char *s)
 {
     UINTN n = 0;
@@ -80,53 +74,50 @@ static bool guard_text_insertable(const state_machine_t *m, state_machine_event_
                                   const void *payload)
 {
     const ConnLineEditModel *em = (const ConnLineEditModel *)state_machine_userdata(m);
-    const ConnEditDispatch *ctx = (const ConnEditDispatch *)payload;
+    const ConnEvent *key = payload;
     (void)ev;
-    if (em == NULL || ctx == NULL)
+    if (em == NULL || key == NULL)
         return false;
-    return ctx->ch >= 0x20u && ctx->ch < 0x7Fu && em->len + 1 < CONN_EDIT_MAX;
+    return key->ch >= 0x20u && key->ch < 0x7Fu && em->len + 1 < CONN_EDIT_MAX;
 }
 
 static void action_tick(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnLineEditModel *em = edit_from_machine(m);
-    ConnEditDispatch *ctx = (ConnEditDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (em == NULL || ctx == NULL)
+    if (em == NULL)
         return;
     em->cursor_on = (BOOLEAN)!em->cursor_on;
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_commit(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnLineEditModel *em = edit_from_machine(m);
-    ConnEditDispatch *ctx = (ConnEditDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (em == NULL || ctx == NULL)
+    if (em == NULL)
         return;
     em->cursor_on = TRUE;
     em->status = CONN_EDIT_COMMITTED;
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_cancel(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnLineEditModel *em = edit_from_machine(m);
-    ConnEditDispatch *ctx = (ConnEditDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (em == NULL || ctx == NULL)
+    if (em == NULL)
         return;
     em->cursor_on = TRUE;
     em->status = CONN_EDIT_CANCELLED;
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_cursor(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnLineEditModel *em = edit_from_machine(m);
-    ConnEditDispatch *ctx = (ConnEditDispatch *)payload;
-    if (em == NULL || ctx == NULL)
+    (void)payload;
+    if (em == NULL)
         return;
     em->cursor_on = TRUE;
     switch (ev) {
@@ -148,16 +139,15 @@ static void action_cursor(const state_machine_t *m, state_machine_event_id_t ev,
         break;
     }
     clamp_scroll(em);
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_backspace(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnLineEditModel *em = edit_from_machine(m);
-    ConnEditDispatch *ctx = (ConnEditDispatch *)payload;
     UINTN i;
+    (void)payload;
     (void)ev;
-    if (em == NULL || ctx == NULL)
+    if (em == NULL)
         return;
     em->cursor_on = TRUE;
     if (em->cursor > 0) {
@@ -168,16 +158,15 @@ static void action_backspace(const state_machine_t *m, state_machine_event_id_t 
         em->buf[em->len] = '\0';
     }
     clamp_scroll(em);
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_delete(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnLineEditModel *em = edit_from_machine(m);
-    ConnEditDispatch *ctx = (ConnEditDispatch *)payload;
     UINTN i;
+    (void)payload;
     (void)ev;
-    if (em == NULL || ctx == NULL)
+    if (em == NULL)
         return;
     em->cursor_on = TRUE;
     if (em->cursor < em->len) {
@@ -187,37 +176,34 @@ static void action_delete(const state_machine_t *m, state_machine_event_id_t ev,
         em->buf[em->len] = '\0';
     }
     clamp_scroll(em);
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_insert(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnLineEditModel *em = edit_from_machine(m);
-    ConnEditDispatch *ctx = (ConnEditDispatch *)payload;
+    const ConnEvent *key = payload;
     UINTN i;
     (void)ev;
-    if (em == NULL || ctx == NULL)
+    if (em == NULL || key == NULL)
         return;
     em->cursor_on = TRUE;
     for (i = em->len; i > em->cursor; i--)
         em->buf[i] = em->buf[i - 1];
-    em->buf[em->cursor] = (char)ctx->ch;
+    em->buf[em->cursor] = (char)key->ch;
     em->len++;
     em->cursor++;
     em->buf[em->len] = '\0';
     clamp_scroll(em);
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_noop_redraw(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnLineEditModel *em = edit_from_machine(m);
-    ConnEditDispatch *ctx = (ConnEditDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (em == NULL || ctx == NULL)
+    if (em == NULL)
         return;
     em->cursor_on = TRUE;
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static const state_machine_state_id_t SrcActive[] = {EDIT_ST_ACTIVE};
@@ -255,64 +241,22 @@ static const state_machine_transition_def_t TextTransitions[] = {
 };
 
 static const state_machine_state_def_t EditStates[] = {
-    {.id = EDIT_ST_ACTIVE,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "active"},
-    {.id = EDIT_ST_COMMITTED,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "committed"},
-    {.id = EDIT_ST_CANCELLED,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "cancelled"},
+    CONN_SM_STATE(EDIT_ST_ACTIVE, "active"),
+    CONN_SM_STATE(EDIT_ST_COMMITTED, "committed"),
+    CONN_SM_STATE(EDIT_ST_CANCELLED, "cancelled"),
 };
 
 static const state_machine_event_def_t EditEvents[] = {
-    {.id = EDIT_EV_TICK, .transition_count = 1, .transitions = TickTransitions, .name = "tick"},
-    {.id = EDIT_EV_KEY_ENTER,
-     .transition_count = 1,
-     .transitions = CommitTransitions,
-     .name = "key_enter"},
-    {.id = EDIT_EV_KEY_ESCAPE,
-     .transition_count = 1,
-     .transitions = CancelTransitions,
-     .name = "key_escape"},
-    {.id = EDIT_EV_KEY_LEFT,
-     .transition_count = 1,
-     .transitions = CursorTransitions,
-     .name = "key_left"},
-    {.id = EDIT_EV_KEY_RIGHT,
-     .transition_count = 1,
-     .transitions = CursorTransitions,
-     .name = "key_right"},
-    {.id = EDIT_EV_KEY_HOME,
-     .transition_count = 1,
-     .transitions = CursorTransitions,
-     .name = "key_home"},
-    {.id = EDIT_EV_KEY_END,
-     .transition_count = 1,
-     .transitions = CursorTransitions,
-     .name = "key_end"},
-    {.id = EDIT_EV_KEY_BACKSPACE,
-     .transition_count = 1,
-     .transitions = BackspaceTransitions,
-     .name = "key_backspace"},
-    {.id = EDIT_EV_KEY_DELETE,
-     .transition_count = 1,
-     .transitions = DeleteTransitions,
-     .name = "key_delete"},
-    {.id = EDIT_EV_KEY_TEXT,
-     .transition_count = 2,
-     .transitions = TextTransitions,
-     .name = "key_text"},
+    CONN_SM_EVENT(EDIT_EV_TICK, "tick", TickTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_ENTER, "key_enter", CommitTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_ESCAPE, "key_escape", CancelTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_LEFT, "key_left", CursorTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_RIGHT, "key_right", CursorTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_HOME, "key_home", CursorTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_END, "key_end", CursorTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_BACKSPACE, "key_backspace", BackspaceTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_DELETE, "key_delete", DeleteTransitions),
+    CONN_SM_EVENT(EDIT_EV_KEY_TEXT, "key_text", TextTransitions),
 };
 
 static const state_machine_guard_def_t EditGuards[] = {
@@ -331,10 +275,10 @@ static const state_machine_action_def_t EditActions[] = {
 };
 
 static const state_machine_def_t ConnEditMachine = {
-    STATE_MACHINE_DEF_HEADER, .name = "conn_edit",       .states = EditStates,
-    .events = EditEvents,     .guards = EditGuards,      .actions = EditActions,
-    .state_count = 3,         .initial = EDIT_ST_ACTIVE, .event_count = 10,
-    .guard_count = 1,         .action_count = 8,
+    STATE_MACHINE_DEF_HEADER, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
+    .name = "conn_edit",
+    .initial = EDIT_ST_ACTIVE,
+    CONN_SM_TABLES(EditStates, EditEvents, EditGuards, EditActions),
 };
 
 static state_machine_event_id_t event_for_ev(ConnEvent ev)
@@ -390,20 +334,9 @@ VOID conn_line_edit_init(ConnLineEditModel *m, const char *initial, const char *
 
 ConnCommand conn_line_edit_update(ConnLineEditModel *m, ConnEvent ev)
 {
-    state_machine_event_id_t sm_ev;
-    ConnEditDispatch ctx;
-
     if (m == NULL)
         return CONN_ACT_NONE;
-
-    sm_ev = event_for_ev(ev);
-    if (sm_ev == STATE_MACHINE_ID_NONE)
-        return CONN_ACT_NONE;
-
-    ctx.ch = ev.ch;
-    ctx.command = CONN_ACT_NONE;
-    (void)state_machine_dispatch(&m->machine, sm_ev, &ctx);
-    return ctx.command;
+    return conn_widget_dispatch(&m->machine, event_for_ev(ev), &ev);
 }
 
 static VOID put_u4(char *d, UINTN v)

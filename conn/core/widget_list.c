@@ -1,18 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Abdelkader Boudih <oss@seuros.com>
 
-#include "conn_core.h"
 #include "widget_internal.h"
 
 #define LIST_TOP 6
 #define LIST_VISIBLE (CONN_ROWS - 4 - LIST_TOP + 1)
-
-typedef enum
-{
-    LIST_ST_ACTIVE = 0,
-    LIST_ST_CHOSEN = 1,
-    LIST_ST_CANCELLED = 2,
-} ListSmState;
 
 typedef enum
 {
@@ -40,7 +32,6 @@ typedef enum
     LIST_A_CANCEL = 2,
     LIST_A_CHOOSE_DIGIT = 3,
     LIST_A_DIGIT_CLAMP = 4,
-    LIST_A_NOOP_REDRAW = 5,
 } ListSmAction;
 
 static VOID clamp_scroll(ConnList *l)
@@ -71,18 +62,18 @@ static bool guard_digit_valid(const state_machine_t *m, state_machine_event_id_t
                               const void *payload)
 {
     const ConnList *l = (const ConnList *)state_machine_userdata(m);
-    const ConnWidgetDispatch *ctx = (const ConnWidgetDispatch *)payload;
+    const ConnEvent *key = payload;
     (void)ev;
-    if (l == NULL || ctx == NULL)
+    if (l == NULL || key == NULL)
         return false;
-    return ctx->digit >= 1 && (UINTN)ctx->digit <= l->count;
+    return key->digit >= 1 && (UINTN)key->digit <= l->count;
 }
 
 static void action_nav(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnList *l = list_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
-    if (l == NULL || ctx == NULL)
+    (void)payload;
+    if (l == NULL)
         return;
     switch (ev) {
     case LIST_EV_KEY_UP:
@@ -110,116 +101,85 @@ static void action_nav(const state_machine_t *m, state_machine_event_id_t ev, vo
         break;
     }
     clamp_scroll(l);
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_choose_enter(const state_machine_t *m, state_machine_event_id_t ev,
                                 void *payload)
 {
     ConnList *l = list_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (l == NULL || ctx == NULL)
+    if (l == NULL)
         return;
     l->status = CONN_LIST_CHOSEN;
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_cancel(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnList *l = list_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (l == NULL || ctx == NULL)
+    if (l == NULL)
         return;
     l->status = CONN_LIST_CANCELLED;
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_choose_digit(const state_machine_t *m, state_machine_event_id_t ev,
                                 void *payload)
 {
     ConnList *l = list_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
+    const ConnEvent *key = payload;
     (void)ev;
-    if (l == NULL || ctx == NULL)
+    if (l == NULL || key == NULL)
         return;
-    l->selected = (UINTN)(ctx->digit - 1);
+    l->selected = (UINTN)(key->digit - 1);
     l->status = CONN_LIST_CHOSEN;
     clamp_scroll(l);
-    ctx->command = CONN_ACT_REDRAW;
 }
 
 static void action_digit_clamp(const state_machine_t *m, state_machine_event_id_t ev, void *payload)
 {
     ConnList *l = list_from_machine(m);
-    ConnWidgetDispatch *ctx = (ConnWidgetDispatch *)payload;
+    (void)payload;
     (void)ev;
-    if (l == NULL || ctx == NULL)
+    if (l == NULL)
         return;
     clamp_scroll(l);
-    ctx->command = CONN_ACT_REDRAW;
 }
-
-static const state_machine_state_id_t SrcActive[] = {LIST_ST_ACTIVE};
 
 static const state_machine_guard_id_t GuardHasEntries[] = {LIST_G_HAS_ENTRIES};
 static const state_machine_guard_id_t GuardDigitValid[] = {LIST_G_DIGIT_VALID};
 
 static const state_machine_transition_def_t NavTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, LIST_ST_ACTIVE, LIST_A_NAV, 0),
+    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, LIST_A_NAV, 0),
 };
 
 static const state_machine_transition_def_t EnterTransitions[] = {
-    STATE_MACHINE_TRANSITION(SrcActive, 1, GuardHasEntries, 1, LIST_ST_CHOSEN, LIST_A_CHOOSE_ENTER,
-                             0),
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, LIST_ST_ACTIVE, LIST_A_NOOP_REDRAW, 1),
+    STATE_MACHINE_TRANSITION(ChoiceActive, 1, GuardHasEntries, 1, CHOICE_CHOSEN,
+                             LIST_A_CHOOSE_ENTER, 0),
+    CHOICE_STAY_ACTIVE(1),
 };
 
 static const state_machine_transition_def_t EscapeTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, LIST_ST_CANCELLED, LIST_A_CANCEL, 0),
+    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_CANCELLED, LIST_A_CANCEL, 0),
 };
 
 static const state_machine_transition_def_t DigitTransitions[] = {
-    STATE_MACHINE_TRANSITION(SrcActive, 1, GuardDigitValid, 1, LIST_ST_CHOSEN, LIST_A_CHOOSE_DIGIT,
-                             0),
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, LIST_ST_ACTIVE, LIST_A_DIGIT_CLAMP, 1),
+    STATE_MACHINE_TRANSITION(ChoiceActive, 1, GuardDigitValid, 1, CHOICE_CHOSEN,
+                             LIST_A_CHOOSE_DIGIT, 0),
+    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, LIST_A_DIGIT_CLAMP, 1),
 };
 
 static const state_machine_event_def_t ListEvents[] = {
-    {.id = LIST_EV_KEY_UP, .transition_count = 1, .transitions = NavTransitions, .name = "key_up"},
-    {.id = LIST_EV_KEY_DOWN,
-     .transition_count = 1,
-     .transitions = NavTransitions,
-     .name = "key_down"},
-    {.id = LIST_EV_KEY_HOME,
-     .transition_count = 1,
-     .transitions = NavTransitions,
-     .name = "key_home"},
-    {.id = LIST_EV_KEY_END,
-     .transition_count = 1,
-     .transitions = NavTransitions,
-     .name = "key_end"},
-    {.id = LIST_EV_KEY_ENTER,
-     .transition_count = 2,
-     .transitions = EnterTransitions,
-     .name = "key_enter"},
-    {.id = LIST_EV_KEY_ESCAPE,
-     .transition_count = 1,
-     .transitions = EscapeTransitions,
-     .name = "key_escape"},
-    {.id = LIST_EV_KEY_DIGIT,
-     .transition_count = 2,
-     .transitions = DigitTransitions,
-     .name = "key_digit"},
-    {.id = LIST_EV_KEY_PAGE_UP,
-     .transition_count = 1,
-     .transitions = NavTransitions,
-     .name = "key_page_up"},
-    {.id = LIST_EV_KEY_PAGE_DOWN,
-     .transition_count = 1,
-     .transitions = NavTransitions,
-     .name = "key_page_down"},
+    CONN_SM_EVENT(LIST_EV_KEY_UP, "key_up", NavTransitions),
+    CONN_SM_EVENT(LIST_EV_KEY_DOWN, "key_down", NavTransitions),
+    CONN_SM_EVENT(LIST_EV_KEY_HOME, "key_home", NavTransitions),
+    CONN_SM_EVENT(LIST_EV_KEY_END, "key_end", NavTransitions),
+    CONN_SM_EVENT(LIST_EV_KEY_ENTER, "key_enter", EnterTransitions),
+    CONN_SM_EVENT(LIST_EV_KEY_ESCAPE, "key_escape", EscapeTransitions),
+    CONN_SM_EVENT(LIST_EV_KEY_DIGIT, "key_digit", DigitTransitions),
+    CONN_SM_EVENT(LIST_EV_KEY_PAGE_UP, "key_page_up", NavTransitions),
+    CONN_SM_EVENT(LIST_EV_KEY_PAGE_DOWN, "key_page_down", NavTransitions),
 };
 
 static const state_machine_guard_def_t ListGuards[] = {
@@ -233,14 +193,13 @@ static const state_machine_action_def_t ListActions[] = {
     {.fn = action_cancel, .name = "cancel"},
     {.fn = action_choose_digit, .name = "choose_digit"},
     {.fn = action_digit_clamp, .name = "digit_clamp"},
-    {.fn = conn_widget_action_noop_redraw, .name = "noop_redraw"},
 };
 
 static const state_machine_def_t ConnListMachine = {
-    STATE_MACHINE_DEF_HEADER, .name = "conn_list",       .states = ConnWidgetStates3,
-    .events = ListEvents,     .guards = ListGuards,      .actions = ListActions,
-    .state_count = 3,         .initial = LIST_ST_ACTIVE, .event_count = 9,
-    .guard_count = 2,         .action_count = 6,
+    STATE_MACHINE_DEF_HEADER, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
+    .name = "conn_list",
+    .initial = CHOICE_ACTIVE,
+    CONN_SM_TABLES(ChoiceStates, ListEvents, ListGuards, ListActions),
 };
 
 static state_machine_event_id_t event_for_key(ConnKey key)
@@ -305,20 +264,9 @@ VOID conn_list_set_default(ConnList *l, UINTN idx)
 
 ConnCommand conn_list_update(ConnList *l, ConnEvent ev)
 {
-    state_machine_event_id_t sm_ev;
-    ConnWidgetDispatch ctx;
-
     if (l == NULL || ev.type != CONN_EVENT_KEY)
         return CONN_ACT_NONE;
-
-    sm_ev = event_for_key(ev.key);
-    if (sm_ev == STATE_MACHINE_ID_NONE)
-        return CONN_ACT_NONE;
-
-    ctx.digit = ev.digit;
-    ctx.command = CONN_ACT_NONE;
-    (void)state_machine_dispatch(&l->machine, sm_ev, &ctx);
-    return ctx.command;
+    return conn_widget_dispatch(&l->machine, event_for_key(ev.key), &ev);
 }
 
 static VOID put_item(ConnGrid *g, INTN row, UINTN num, const char *title, const ConnTextTheme *th,

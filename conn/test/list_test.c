@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Abdelkader Boudih <oss@seuros.com>
 
+#include "conn_core.h"
+
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
 
-#include "conn_core.h"
 #include "conn_test_helpers.h"
 
 int main(void) {
@@ -14,6 +15,10 @@ int main(void) {
     conn_list_init(&l, "BOOT OPTIONS");
     assert(strcmp(l.title, "BOOT OPTIONS") == 0);
     assert(l.count == 0 && l.selected == 0 && l.status == CONN_LIST_ACTIVE);
+    assert(conn_list_update(&l, ev_key(CONN_KEY_ENTER)) == CONN_ACT_REDRAW);
+    assert(l.status == CONN_LIST_ACTIVE);
+    assert(conn_list_update(&l, ev_key(CONN_KEY_LEFT)) == CONN_ACT_NONE);
+    assert(conn_list_update(&l, (ConnEvent){.type = CONN_EVENT_TICK}) == CONN_ACT_NONE);
 
     conn_list_add_info(&l, "NOTE: example");
     assert(l.info_count == 1);
@@ -35,7 +40,7 @@ int main(void) {
     conn_list_update(&l, ev_key(CONN_KEY_UP));
     assert(l.selected == 1);
 
-    conn_list_update(&l, ev_key(CONN_KEY_ENTER));
+    assert(conn_list_update(&l, ev_key(CONN_KEY_ENTER)) == CONN_ACT_REDRAW);
     assert(l.status == CONN_LIST_CHOSEN && l.selected == 1);
 
     assert(conn_list_update(&l, ev_key(CONN_KEY_DOWN)) == CONN_ACT_NONE);
@@ -47,8 +52,8 @@ int main(void) {
 
     conn_list_init(&l, "T");
     conn_list_add(&l, "a");
-    conn_list_update(&l, ev_digit(5));
-    assert(l.status == CONN_LIST_ACTIVE);
+    assert(conn_list_update(&l, ev_digit(5)) == CONN_ACT_REDRAW);
+    assert(l.status == CONN_LIST_ACTIVE && l.selected == 0);
 
     conn_list_init(&l, "T");
     conn_list_add(&l, "a");
@@ -64,6 +69,10 @@ int main(void) {
 
     conn_list_init(&l, "T");
     for (int i = 0; i < 30; i++) { char b[8]; snprintf(b,sizeof b,"i%d",i); conn_list_add(&l,b); }
+    assert(conn_list_update(&l, ev_key(CONN_KEY_PAGE_DOWN)) == CONN_ACT_REDRAW);
+    assert(l.selected == 16 && l.first == 1);
+    assert(conn_list_update(&l, ev_key(CONN_KEY_PAGE_UP)) == CONN_ACT_REDRAW);
+    assert(l.selected == 0 && l.first == 0);
     conn_list_update(&l, ev_key(CONN_KEY_END));
     assert(l.selected == 29);
     assert(l.first <= l.selected && l.selected < l.first + (UINTN)(CONN_ROWS - 4 - 6 + 1));

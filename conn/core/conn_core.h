@@ -13,6 +13,27 @@
     .abi_revision = STATE_MACHINE_ABI_REVISION, .struct_size = sizeof(state_machine_def_t),        \
     .flags = 0, .spec_version = STATE_MACHINE_SPEC_VERSION, ._reserved = 0
 
+#ifndef ARRAY_SIZE
+#define ARRAY_SIZE(Array) (sizeof(Array) / sizeof((Array)[0]))
+#endif
+
+// libstatemachines indexes these tables by ID. Keep each entry at its ID
+// and derive table lengths from the arrays the dispatcher will actually read.
+#define CONN_SM_STATE(id_, label)                                                                  \
+    [id_] = {.id = (id_),                                                                          \
+             .parent = STATE_MACHINE_ID_NONE,                                                      \
+             .initial_child = STATE_MACHINE_ID_NONE,                                               \
+             .name = (label)}
+#define CONN_SM_EVENT(id_, label, edges)                                                           \
+    [id_] = {.id = (id_),                                                                          \
+             .name = (label),                                                                      \
+             .transitions = (edges),                                                               \
+             .transition_count = ARRAY_SIZE(edges)}
+#define CONN_SM_TABLES(st, ev, gd, act)                                                            \
+    .states = (st), .state_count = ARRAY_SIZE(st), .events = (ev), .event_count = ARRAY_SIZE(ev),  \
+    .guards = (gd), .guard_count = ARRAY_SIZE(gd), .actions = (act),                               \
+    .action_count = ARRAY_SIZE(act)
+
 typedef UINT32 ConnColor;
 #define CONN_RGB(r, g, b)                                                                          \
     ((ConnColor)(0xFF000000u | ((UINT32)(r) << 16u) | ((UINT32)(g) << 8u) | (UINT32)(b)))

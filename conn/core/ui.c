@@ -379,42 +379,9 @@ static void action_tick_saver(const state_machine_t *m, state_machine_event_id_t
 }
 
 static const state_machine_state_def_t ConnUiStates[] = {
-    {.id = CONN_UI_ST_BOOTSTRAP,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "bootstrap"},
-    {.id = CONN_UI_ST_EMPTY,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "empty"},
-    {.id = CONN_UI_ST_AUTOBOOT,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "autoboot"},
-    {.id = CONN_UI_ST_MANUAL,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "manual"},
-    {.id = CONN_UI_ST_SAVER,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "saver"},
-    {.id = CONN_UI_ST_LAUNCH,
-     .parent = STATE_MACHINE_ID_NONE,
-     .initial_child = STATE_MACHINE_ID_NONE,
-     .depth = 0,
-     .flags = 0,
-     .name = "launching"},
+    CONN_SM_STATE(CONN_UI_ST_BOOTSTRAP, "bootstrap"), CONN_SM_STATE(CONN_UI_ST_EMPTY, "empty"),
+    CONN_SM_STATE(CONN_UI_ST_AUTOBOOT, "autoboot"),   CONN_SM_STATE(CONN_UI_ST_MANUAL, "manual"),
+    CONN_SM_STATE(CONN_UI_ST_SAVER, "saver"),         CONN_SM_STATE(CONN_UI_ST_LAUNCH, "launching"),
 };
 
 static const state_machine_state_id_t SrcBootstrap[] = {
@@ -495,40 +462,16 @@ static const state_machine_transition_def_t RemoteTransition[] = {
 };
 
 static const state_machine_event_def_t ConnUiEvents[] = {
-    {.id = CONN_UI_EV_INIT, .transition_count = 3, .transitions = InitTransitions, .name = "init"},
-    {.id = CONN_UI_EV_KEY_UP,
-     .transition_count = 2,
-     .transitions = KeyTransition,
-     .name = "key_up"},
-    {.id = CONN_UI_EV_KEY_DOWN,
-     .transition_count = 2,
-     .transitions = KeyTransition,
-     .name = "key_down"},
-    {.id = CONN_UI_EV_KEY_DIGIT,
-     .transition_count = 2,
-     .transitions = KeyTransition,
-     .name = "key_digit"},
-    {.id = CONN_UI_EV_KEY_ENTER,
-     .transition_count = 2,
-     .transitions = KeyTransition,
-     .name = "key_enter"},
-    {.id = CONN_UI_EV_KEY_OTHER,
-     .transition_count = 2,
-     .transitions = KeyTransition,
-     .name = "key_other"},
-    {.id = CONN_UI_EV_TICK, .transition_count = 7, .transitions = TickTransitions, .name = "tick"},
-    {.id = CONN_UI_EV_REMOTE,
-     .transition_count = 1,
-     .transitions = RemoteTransition,
-     .name = "remote"},
-    {.id = CONN_UI_EV_KEY_PAGE_UP,
-     .transition_count = 2,
-     .transitions = KeyTransition,
-     .name = "key_page_up"},
-    {.id = CONN_UI_EV_KEY_PAGE_DOWN,
-     .transition_count = 2,
-     .transitions = KeyTransition,
-     .name = "key_page_down"},
+    CONN_SM_EVENT(CONN_UI_EV_INIT, "init", InitTransitions),
+    CONN_SM_EVENT(CONN_UI_EV_KEY_UP, "key_up", KeyTransition),
+    CONN_SM_EVENT(CONN_UI_EV_KEY_DOWN, "key_down", KeyTransition),
+    CONN_SM_EVENT(CONN_UI_EV_KEY_DIGIT, "key_digit", KeyTransition),
+    CONN_SM_EVENT(CONN_UI_EV_KEY_ENTER, "key_enter", KeyTransition),
+    CONN_SM_EVENT(CONN_UI_EV_KEY_OTHER, "key_other", KeyTransition),
+    CONN_SM_EVENT(CONN_UI_EV_TICK, "tick", TickTransitions),
+    CONN_SM_EVENT(CONN_UI_EV_REMOTE, "remote", RemoteTransition),
+    CONN_SM_EVENT(CONN_UI_EV_KEY_PAGE_UP, "key_page_up", KeyTransition),
+    CONN_SM_EVENT(CONN_UI_EV_KEY_PAGE_DOWN, "key_page_down", KeyTransition),
 };
 
 static const state_machine_guard_def_t ConnUiGuards[] = {
@@ -555,12 +498,10 @@ static const state_machine_action_def_t ConnUiActions[] = {
 };
 
 static const state_machine_def_t ConnUiMachine = {
-    STATE_MACHINE_DEF_HEADER, .name = "conn_ui",
-    .states = ConnUiStates,   .events = ConnUiEvents,
-    .guards = ConnUiGuards,   .actions = ConnUiActions,
-    .state_count = 6,         .initial = CONN_UI_ST_BOOTSTRAP,
-    .event_count = 10,        .guard_count = 6,
-    .action_count = 11,
+    STATE_MACHINE_DEF_HEADER, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
+    .name = "conn_ui",
+    .initial = CONN_UI_ST_BOOTSTRAP,
+    CONN_SM_TABLES(ConnUiStates, ConnUiEvents, ConnUiGuards, ConnUiActions),
 };
 
 static state_machine_event_id_t event_for_key(ConnKey key)
