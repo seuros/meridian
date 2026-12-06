@@ -429,36 +429,55 @@ static const state_machine_guard_id_t GuardIdleReady[] = {
     CONN_UI_G_IDLE_READY,
 };
 
+CONN_SM_AFTER(action_init_empty)
+CONN_SM_AFTER(action_init_autoboot)
+CONN_SM_AFTER(action_init_manual)
+CONN_SM_AFTER(action_key)
+CONN_SM_AFTER(action_wake)
+CONN_SM_AFTER(action_remote)
+CONN_SM_AFTER(action_tick_launch)
+CONN_SM_AFTER(action_tick_redraw)
+CONN_SM_AFTER(action_tick_idle)
+CONN_SM_AFTER(action_enter_saver)
+CONN_SM_AFTER(action_tick_saver)
+
+static const state_machine_callback_ref_t AfterRefs[] = {
+    STATE_MACHINE_CB(AFTER, 0), STATE_MACHINE_CB(AFTER, 1),  STATE_MACHINE_CB(AFTER, 2),
+    STATE_MACHINE_CB(AFTER, 3), STATE_MACHINE_CB(AFTER, 4),  STATE_MACHINE_CB(AFTER, 5),
+    STATE_MACHINE_CB(AFTER, 6), STATE_MACHINE_CB(AFTER, 7),  STATE_MACHINE_CB(AFTER, 8),
+    STATE_MACHINE_CB(AFTER, 9), STATE_MACHINE_CB(AFTER, 10),
+};
+
 static const state_machine_transition_def_t InitTransitions[] = {
-    STATE_MACHINE_TRANSITION(SrcBootstrap, 1, GuardListEmpty, 1, CONN_UI_ST_EMPTY,
-                             CONN_UI_A_INIT_EMPTY, 0),
-    STATE_MACHINE_TRANSITION(SrcBootstrap, 1, GuardListAutoboot, 1, CONN_UI_ST_AUTOBOOT,
-                             CONN_UI_A_INIT_AUTOBOOT, 1),
-    STATE_MACHINE_TRANSITION(SrcBootstrap, 1, GuardListEntries, 1, CONN_UI_ST_MANUAL,
-                             CONN_UI_A_INIT_MANUAL, 2),
+    CONN_TRANSITION(SrcBootstrap, 1, GuardListEmpty, 1, CONN_UI_ST_EMPTY, AfterRefs,
+                    CONN_UI_A_INIT_EMPTY, 0),
+    CONN_TRANSITION(SrcBootstrap, 1, GuardListAutoboot, 1, CONN_UI_ST_AUTOBOOT, AfterRefs,
+                    CONN_UI_A_INIT_AUTOBOOT, 1),
+    CONN_TRANSITION(SrcBootstrap, 1, GuardListEntries, 1, CONN_UI_ST_MANUAL, AfterRefs,
+                    CONN_UI_A_INIT_MANUAL, 2),
 };
 
 static const state_machine_transition_def_t KeyTransition[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcInteractive, 2, CONN_UI_ST_MANUAL, CONN_UI_A_KEY, 0),
-    STATE_MACHINE_TRANSITION_NG(SrcSaver, 1, CONN_UI_ST_MANUAL, CONN_UI_A_WAKE, 1),
+    CONN_TRANSITION_NG(SrcInteractive, 2, CONN_UI_ST_MANUAL, AfterRefs, CONN_UI_A_KEY, 0),
+    CONN_TRANSITION_NG(SrcSaver, 1, CONN_UI_ST_MANUAL, AfterRefs, CONN_UI_A_WAKE, 1),
 };
 
 static const state_machine_transition_def_t TickTransitions[] = {
-    STATE_MACHINE_TRANSITION(SrcAutoboot, 1, GuardTickLaunch, 1, CONN_UI_ST_LAUNCH,
-                             CONN_UI_A_TICK_LAUNCH, 0),
-    STATE_MACHINE_TRANSITION(SrcAutoboot, 1, GuardTickRedraw, 1, CONN_UI_ST_AUTOBOOT,
-                             CONN_UI_A_TICK_REDRAW, 1),
-    STATE_MACHINE_TRANSITION(SrcManual, 1, GuardIdleReady, 1, CONN_UI_ST_SAVER,
-                             CONN_UI_A_ENTER_SAVER, 2),
-    STATE_MACHINE_TRANSITION(SrcEmpty, 1, GuardIdleReady, 1, CONN_UI_ST_SAVER,
-                             CONN_UI_A_ENTER_SAVER, 3),
-    STATE_MACHINE_TRANSITION_NG(SrcSaver, 1, CONN_UI_ST_SAVER, CONN_UI_A_TICK_SAVER, 4),
-    STATE_MACHINE_TRANSITION_NG(SrcManual, 1, CONN_UI_ST_MANUAL, CONN_UI_A_TICK_IDLE, 5),
-    STATE_MACHINE_TRANSITION_NG(SrcEmpty, 1, CONN_UI_ST_EMPTY, CONN_UI_A_TICK_IDLE, 6),
+    CONN_TRANSITION(SrcAutoboot, 1, GuardTickLaunch, 1, CONN_UI_ST_LAUNCH, AfterRefs,
+                    CONN_UI_A_TICK_LAUNCH, 0),
+    CONN_TRANSITION(SrcAutoboot, 1, GuardTickRedraw, 1, CONN_UI_ST_AUTOBOOT, AfterRefs,
+                    CONN_UI_A_TICK_REDRAW, 1),
+    CONN_TRANSITION(SrcManual, 1, GuardIdleReady, 1, CONN_UI_ST_SAVER, AfterRefs,
+                    CONN_UI_A_ENTER_SAVER, 2),
+    CONN_TRANSITION(SrcEmpty, 1, GuardIdleReady, 1, CONN_UI_ST_SAVER, AfterRefs,
+                    CONN_UI_A_ENTER_SAVER, 3),
+    CONN_TRANSITION_NG(SrcSaver, 1, CONN_UI_ST_SAVER, AfterRefs, CONN_UI_A_TICK_SAVER, 4),
+    CONN_TRANSITION_NG(SrcManual, 1, CONN_UI_ST_MANUAL, AfterRefs, CONN_UI_A_TICK_IDLE, 5),
+    CONN_TRANSITION_NG(SrcEmpty, 1, CONN_UI_ST_EMPTY, AfterRefs, CONN_UI_A_TICK_IDLE, 6),
 };
 
 static const state_machine_transition_def_t RemoteTransition[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcRemote, 4, CONN_UI_ST_MANUAL, CONN_UI_A_REMOTE, 0),
+    CONN_TRANSITION_NG(SrcRemote, 4, CONN_UI_ST_MANUAL, AfterRefs, CONN_UI_A_REMOTE, 0),
 };
 
 static const state_machine_event_def_t ConnUiEvents[] = {
@@ -483,22 +502,22 @@ static const state_machine_guard_def_t ConnUiGuards[] = {
     {.fn = guard_idle_ready, .name = "idle_ready"},
 };
 
-static const state_machine_action_def_t ConnUiActions[] = {
-    {.fn = action_init_empty, .name = "init_empty"},
-    {.fn = action_init_autoboot, .name = "init_autoboot"},
-    {.fn = action_init_manual, .name = "init_manual"},
-    {.fn = action_key, .name = "key"},
-    {.fn = action_tick_launch, .name = "tick_launch"},
-    {.fn = action_tick_redraw, .name = "tick_redraw"},
-    {.fn = action_tick_idle, .name = "tick_idle"},
-    {.fn = action_enter_saver, .name = "enter_saver"},
-    {.fn = action_tick_saver, .name = "tick_saver"},
-    {.fn = action_wake, .name = "wake"},
-    {.fn = action_remote, .name = "remote"},
+static const state_machine_callback_def_t ConnUiActions[] = {
+    {.fn = action_init_empty_after, .name = "init_empty"},
+    {.fn = action_init_autoboot_after, .name = "init_autoboot"},
+    {.fn = action_init_manual_after, .name = "init_manual"},
+    {.fn = action_key_after, .name = "key"},
+    {.fn = action_tick_launch_after, .name = "tick_launch"},
+    {.fn = action_tick_redraw_after, .name = "tick_redraw"},
+    {.fn = action_tick_idle_after, .name = "tick_idle"},
+    {.fn = action_enter_saver_after, .name = "enter_saver"},
+    {.fn = action_tick_saver_after, .name = "tick_saver"},
+    {.fn = action_wake_after, .name = "wake"},
+    {.fn = action_remote_after, .name = "remote"},
 };
 
 static const state_machine_def_t ConnUiMachine = {
-    STATE_MACHINE_DEF_HEADER, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
+    STATE_MACHINE_DEF_PREAMBLE, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
     .name = "conn_ui",
     .initial = CONN_UI_ST_BOOTSTRAP,
     CONN_SM_TABLES(ConnUiStates, ConnUiEvents, ConnUiGuards, ConnUiActions),

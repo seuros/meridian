@@ -22,6 +22,8 @@ typedef UINT8 uint8_t;
 typedef UINT16 uint16_t;
 typedef UINT32 uint32_t;
 typedef UINT64 uint64_t;
+typedef INT32 int32_t;
+typedef UINTN size_t;
 
 #ifndef bool
 typedef BOOLEAN bool;
@@ -49,4 +51,31 @@ typedef BOOLEAN bool;
 #define EOPNOTSUPP 95
 #endif
 
+#ifndef ENOENT
+#define ENOENT 2
+#endif
+#ifndef EIO
+#define EIO 5
+#endif
+#ifndef EXDEV
+#define EXDEV 18
+#endif
+#ifndef ELOOP
+#define ELOOP 40
+#endif
+#ifndef EBADMSG
+#define EBADMSG 74
+#endif
+#ifndef EILSEQ
+#define EILSEQ 84
+#endif
+#ifndef ENOBUFS
+#define ENOBUFS 105
+#endif
+#ifndef ECANCELED
+#define ECANCELED 125
+#endif
+#ifndef ENOTSUP
+#define ENOTSUP 95
+#endif
 #endif

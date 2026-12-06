@@ -210,34 +210,49 @@ static const state_machine_state_id_t SrcActive[] = {EDIT_ST_ACTIVE};
 
 static const state_machine_guard_id_t GuardTextInsertable[] = {EDIT_G_TEXT_INSERTABLE};
 
+CONN_SM_AFTER(action_tick)
+CONN_SM_AFTER(action_commit)
+CONN_SM_AFTER(action_cancel)
+CONN_SM_AFTER(action_cursor)
+CONN_SM_AFTER(action_backspace)
+CONN_SM_AFTER(action_delete)
+CONN_SM_AFTER(action_insert)
+CONN_SM_AFTER(action_noop_redraw)
+
+static const state_machine_callback_ref_t AfterRefs[] = {
+    STATE_MACHINE_CB(AFTER, 0), STATE_MACHINE_CB(AFTER, 1), STATE_MACHINE_CB(AFTER, 2),
+    STATE_MACHINE_CB(AFTER, 3), STATE_MACHINE_CB(AFTER, 4), STATE_MACHINE_CB(AFTER, 5),
+    STATE_MACHINE_CB(AFTER, 6), STATE_MACHINE_CB(AFTER, 7),
+};
+
 static const state_machine_transition_def_t TickTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, EDIT_A_TICK, 0),
+    CONN_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, AfterRefs, EDIT_A_TICK, 0),
 };
 
 static const state_machine_transition_def_t CommitTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, EDIT_ST_COMMITTED, EDIT_A_COMMIT, 0),
+    CONN_TRANSITION_NG(SrcActive, 1, EDIT_ST_COMMITTED, AfterRefs, EDIT_A_COMMIT, 0),
 };
 
 static const state_machine_transition_def_t CancelTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, EDIT_ST_CANCELLED, EDIT_A_CANCEL, 0),
+    CONN_TRANSITION_NG(SrcActive, 1, EDIT_ST_CANCELLED, AfterRefs, EDIT_A_CANCEL, 0),
 };
 
 static const state_machine_transition_def_t CursorTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, EDIT_A_CURSOR, 0),
+    CONN_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, AfterRefs, EDIT_A_CURSOR, 0),
 };
 
 static const state_machine_transition_def_t BackspaceTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, EDIT_A_BACKSPACE, 0),
+    CONN_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, AfterRefs, EDIT_A_BACKSPACE, 0),
 };
 
 static const state_machine_transition_def_t DeleteTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, EDIT_A_DELETE, 0),
+    CONN_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, AfterRefs, EDIT_A_DELETE, 0),
 };
 
 static const state_machine_transition_def_t TextTransitions[] = {
-    STATE_MACHINE_TRANSITION(SrcActive, 1, GuardTextInsertable, 1, EDIT_ST_ACTIVE, EDIT_A_INSERT,
-                             0),
-    STATE_MACHINE_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, EDIT_A_NOOP_REDRAW, 1),
+    CONN_TRANSITION(SrcActive, 1, GuardTextInsertable, 1, EDIT_ST_ACTIVE, AfterRefs, EDIT_A_INSERT,
+                    0),
+    CONN_TRANSITION_NG(SrcActive, 1, EDIT_ST_ACTIVE, AfterRefs, EDIT_A_NOOP_REDRAW, 1),
 };
 
 static const state_machine_state_def_t EditStates[] = {
@@ -263,19 +278,19 @@ static const state_machine_guard_def_t EditGuards[] = {
     {.fn = guard_text_insertable, .name = "text_insertable"},
 };
 
-static const state_machine_action_def_t EditActions[] = {
-    {.fn = action_tick, .name = "tick"},
-    {.fn = action_commit, .name = "commit"},
-    {.fn = action_cancel, .name = "cancel"},
-    {.fn = action_cursor, .name = "cursor"},
-    {.fn = action_backspace, .name = "backspace"},
-    {.fn = action_delete, .name = "delete"},
-    {.fn = action_insert, .name = "insert"},
-    {.fn = action_noop_redraw, .name = "noop_redraw"},
+static const state_machine_callback_def_t EditActions[] = {
+    {.fn = action_tick_after, .name = "tick"},
+    {.fn = action_commit_after, .name = "commit"},
+    {.fn = action_cancel_after, .name = "cancel"},
+    {.fn = action_cursor_after, .name = "cursor"},
+    {.fn = action_backspace_after, .name = "backspace"},
+    {.fn = action_delete_after, .name = "delete"},
+    {.fn = action_insert_after, .name = "insert"},
+    {.fn = action_noop_redraw_after, .name = "noop_redraw"},
 };
 
 static const state_machine_def_t ConnEditMachine = {
-    STATE_MACHINE_DEF_HEADER, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
+    STATE_MACHINE_DEF_PREAMBLE, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
     .name = "conn_edit",
     .initial = EDIT_ST_ACTIVE,
     CONN_SM_TABLES(EditStates, EditEvents, EditGuards, EditActions),
@@ -329,7 +344,8 @@ VOID conn_line_edit_init(ConnLineEditModel *m, const char *initial, const char *
     m->cursor_on = TRUE;
     m->status = CONN_EDIT_ACTIVE;
     clamp_scroll(m);
-    (void)state_machine_init(&m->machine, &ConnEditMachine, m);
+    if (state_machine_init(&m->machine, &ConnEditMachine, m) != 0)
+        m->status = CONN_EDIT_CANCELLED;
 }
 
 ConnCommand conn_line_edit_update(ConnLineEditModel *m, ConnEvent ev)

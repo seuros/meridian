@@ -148,27 +148,38 @@ static void action_choose_digit(const state_machine_t *m, state_machine_event_id
 static const state_machine_guard_id_t GuardHasActions[] = {PANEL_G_HAS_ACTIONS};
 static const state_machine_guard_id_t GuardDigitValid[] = {PANEL_G_DIGIT_VALID};
 
+CONN_SM_AFTER(action_scroll)
+CONN_SM_AFTER(action_act_nav)
+CONN_SM_AFTER(action_choose_enter)
+CONN_SM_AFTER(action_cancel)
+CONN_SM_AFTER(action_choose_digit)
+
+static const state_machine_callback_ref_t AfterRefs[] = {
+    STATE_MACHINE_CB(AFTER, 0), STATE_MACHINE_CB(AFTER, 1), STATE_MACHINE_CB(AFTER, 2),
+    STATE_MACHINE_CB(AFTER, 3), STATE_MACHINE_CB(AFTER, 4),
+};
+
 static const state_machine_transition_def_t ScrollTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, PANEL_A_SCROLL, 0),
+    CONN_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, AfterRefs, PANEL_A_SCROLL, 0),
 };
 
 static const state_machine_transition_def_t ActNavTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, PANEL_A_ACT_NAV, 0),
+    CONN_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, AfterRefs, PANEL_A_ACT_NAV, 0),
 };
 
 static const state_machine_transition_def_t EnterTransitions[] = {
-    STATE_MACHINE_TRANSITION(ChoiceActive, 1, GuardHasActions, 1, CHOICE_CHOSEN,
-                             PANEL_A_CHOOSE_ENTER, 0),
+    CONN_TRANSITION(ChoiceActive, 1, GuardHasActions, 1, CHOICE_CHOSEN, AfterRefs,
+                    PANEL_A_CHOOSE_ENTER, 0),
     CHOICE_STAY_ACTIVE(1),
 };
 
 static const state_machine_transition_def_t EscapeTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_CANCELLED, PANEL_A_CANCEL, 0),
+    CONN_TRANSITION_NG(ChoiceActive, 1, CHOICE_CANCELLED, AfterRefs, PANEL_A_CANCEL, 0),
 };
 
 static const state_machine_transition_def_t DigitTransitions[] = {
-    STATE_MACHINE_TRANSITION(ChoiceActive, 1, GuardDigitValid, 1, CHOICE_CHOSEN,
-                             PANEL_A_CHOOSE_DIGIT, 0),
+    CONN_TRANSITION(ChoiceActive, 1, GuardDigitValid, 1, CHOICE_CHOSEN, AfterRefs,
+                    PANEL_A_CHOOSE_DIGIT, 0),
     CHOICE_STAY_ACTIVE(1),
 };
 
@@ -189,16 +200,16 @@ static const state_machine_guard_def_t PanelGuards[] = {
     {.fn = guard_digit_valid, .name = "digit_valid"},
 };
 
-static const state_machine_action_def_t PanelActions[] = {
-    {.fn = action_scroll, .name = "scroll"},
-    {.fn = action_act_nav, .name = "act_nav"},
-    {.fn = action_choose_enter, .name = "choose_enter"},
-    {.fn = action_cancel, .name = "cancel"},
-    {.fn = action_choose_digit, .name = "choose_digit"},
+static const state_machine_callback_def_t PanelActions[] = {
+    {.fn = action_scroll_after, .name = "scroll"},
+    {.fn = action_act_nav_after, .name = "act_nav"},
+    {.fn = action_choose_enter_after, .name = "choose_enter"},
+    {.fn = action_cancel_after, .name = "cancel"},
+    {.fn = action_choose_digit_after, .name = "choose_digit"},
 };
 
 static const state_machine_def_t ConnPanelMachine = {
-    STATE_MACHINE_DEF_HEADER, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
+    STATE_MACHINE_DEF_PREAMBLE, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
     .name = "conn_panel",
     .initial = CHOICE_ACTIVE,
     CONN_SM_TABLES(ChoiceStates, PanelEvents, PanelGuards, PanelActions),
@@ -238,7 +249,8 @@ VOID conn_panel_init(ConnPanel *p, const char *title)
         b[i] = 0;
     conn_cp_bounded(p->title, title, sizeof p->title);
     p->status = CONN_PANEL_ACTIVE;
-    (void)state_machine_init(&p->machine, &ConnPanelMachine, p);
+    if (state_machine_init(&p->machine, &ConnPanelMachine, p) != 0)
+        p->status = CONN_PANEL_CANCELLED;
 }
 
 VOID conn_panel_add_body(ConnPanel *p, const char *line)

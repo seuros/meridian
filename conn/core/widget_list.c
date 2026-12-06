@@ -150,24 +150,35 @@ static void action_digit_clamp(const state_machine_t *m, state_machine_event_id_
 static const state_machine_guard_id_t GuardHasEntries[] = {LIST_G_HAS_ENTRIES};
 static const state_machine_guard_id_t GuardDigitValid[] = {LIST_G_DIGIT_VALID};
 
+CONN_SM_AFTER(action_nav)
+CONN_SM_AFTER(action_choose_enter)
+CONN_SM_AFTER(action_cancel)
+CONN_SM_AFTER(action_choose_digit)
+CONN_SM_AFTER(action_digit_clamp)
+
+static const state_machine_callback_ref_t AfterRefs[] = {
+    STATE_MACHINE_CB(AFTER, 0), STATE_MACHINE_CB(AFTER, 1), STATE_MACHINE_CB(AFTER, 2),
+    STATE_MACHINE_CB(AFTER, 3), STATE_MACHINE_CB(AFTER, 4),
+};
+
 static const state_machine_transition_def_t NavTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, LIST_A_NAV, 0),
+    CONN_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, AfterRefs, LIST_A_NAV, 0),
 };
 
 static const state_machine_transition_def_t EnterTransitions[] = {
-    STATE_MACHINE_TRANSITION(ChoiceActive, 1, GuardHasEntries, 1, CHOICE_CHOSEN,
-                             LIST_A_CHOOSE_ENTER, 0),
+    CONN_TRANSITION(ChoiceActive, 1, GuardHasEntries, 1, CHOICE_CHOSEN, AfterRefs,
+                    LIST_A_CHOOSE_ENTER, 0),
     CHOICE_STAY_ACTIVE(1),
 };
 
 static const state_machine_transition_def_t EscapeTransitions[] = {
-    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_CANCELLED, LIST_A_CANCEL, 0),
+    CONN_TRANSITION_NG(ChoiceActive, 1, CHOICE_CANCELLED, AfterRefs, LIST_A_CANCEL, 0),
 };
 
 static const state_machine_transition_def_t DigitTransitions[] = {
-    STATE_MACHINE_TRANSITION(ChoiceActive, 1, GuardDigitValid, 1, CHOICE_CHOSEN,
-                             LIST_A_CHOOSE_DIGIT, 0),
-    STATE_MACHINE_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, LIST_A_DIGIT_CLAMP, 1),
+    CONN_TRANSITION(ChoiceActive, 1, GuardDigitValid, 1, CHOICE_CHOSEN, AfterRefs,
+                    LIST_A_CHOOSE_DIGIT, 0),
+    CONN_TRANSITION_NG(ChoiceActive, 1, CHOICE_ACTIVE, AfterRefs, LIST_A_DIGIT_CLAMP, 1),
 };
 
 static const state_machine_event_def_t ListEvents[] = {
@@ -187,16 +198,16 @@ static const state_machine_guard_def_t ListGuards[] = {
     {.fn = guard_digit_valid, .name = "digit_valid"},
 };
 
-static const state_machine_action_def_t ListActions[] = {
-    {.fn = action_nav, .name = "nav"},
-    {.fn = action_choose_enter, .name = "choose_enter"},
-    {.fn = action_cancel, .name = "cancel"},
-    {.fn = action_choose_digit, .name = "choose_digit"},
-    {.fn = action_digit_clamp, .name = "digit_clamp"},
+static const state_machine_callback_def_t ListActions[] = {
+    {.fn = action_nav_after, .name = "nav"},
+    {.fn = action_choose_enter_after, .name = "choose_enter"},
+    {.fn = action_cancel_after, .name = "cancel"},
+    {.fn = action_choose_digit_after, .name = "choose_digit"},
+    {.fn = action_digit_clamp_after, .name = "digit_clamp"},
 };
 
 static const state_machine_def_t ConnListMachine = {
-    STATE_MACHINE_DEF_HEADER, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
+    STATE_MACHINE_DEF_PREAMBLE, // NOLINT(bugprone-signed-bitwise): vendored spec version macro
     .name = "conn_list",
     .initial = CHOICE_ACTIVE,
     CONN_SM_TABLES(ChoiceStates, ListEvents, ListGuards, ListActions),
@@ -236,7 +247,8 @@ VOID conn_list_init(ConnList *l, const char *title)
         p[i] = 0;
     conn_cp_bounded(l->title, title, sizeof l->title);
     l->status = CONN_LIST_ACTIVE;
-    (void)state_machine_init(&l->machine, &ConnListMachine, l);
+    if (state_machine_init(&l->machine, &ConnListMachine, l) != 0)
+        l->status = CONN_LIST_CANCELLED;
 }
 
 VOID conn_list_add_info(ConnList *l, const char *line)

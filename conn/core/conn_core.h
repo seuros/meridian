@@ -8,11 +8,6 @@
 #include <Protocol/GraphicsOutput.h>
 #include "state_machine.h"
 
-#define STATE_MACHINE_DEF_HEADER                                                                   \
-    .magic = STATE_MACHINE_MAGIC, .abi_epoch = STATE_MACHINE_ABI_EPOCH,                            \
-    .abi_revision = STATE_MACHINE_ABI_REVISION, .struct_size = sizeof(state_machine_def_t),        \
-    .flags = 0, .spec_version = STATE_MACHINE_SPEC_VERSION, ._reserved = 0
-
 #ifndef ARRAY_SIZE
 #define ARRAY_SIZE(Array) (sizeof(Array) / sizeof((Array)[0]))
 #endif
@@ -20,19 +15,25 @@
 // libstatemachines indexes these tables by ID. Keep each entry at its ID
 // and derive table lengths from the arrays the dispatcher will actually read.
 #define CONN_SM_STATE(id_, label)                                                                  \
-    [id_] = {.id = (id_),                                                                          \
-             .parent = STATE_MACHINE_ID_NONE,                                                      \
-             .initial_child = STATE_MACHINE_ID_NONE,                                               \
-             .name = (label)}
+    [id_] = STATE_MACHINE_STATE(id_, STATE_MACHINE_ID_NONE, STATE_MACHINE_ID_NONE, 0, label)
 #define CONN_SM_EVENT(id_, label, edges)                                                           \
-    [id_] = {.id = (id_),                                                                          \
-             .name = (label),                                                                      \
-             .transitions = (edges),                                                               \
-             .transition_count = ARRAY_SIZE(edges)}
+    [id_] = STATE_MACHINE_EVENT(id_, edges, ARRAY_SIZE(edges), label)
 #define CONN_SM_TABLES(st, ev, gd, act)                                                            \
     .states = (st), .state_count = ARRAY_SIZE(st), .events = (ev), .event_count = ARRAY_SIZE(ev),  \
-    .guards = (gd), .guard_count = ARRAY_SIZE(gd), .actions = (act),                               \
-    .action_count = ARRAY_SIZE(act)
+    .guards = (gd), .guard_count = ARRAY_SIZE(gd), .callbacks = (act),                             \
+    .callback_count = ARRAY_SIZE(act)
+
+// Handlers are plain void(m, event, payload); the library runs them as `after` callbacks.
+#define CONN_SM_AFTER(fn)                                                                          \
+    static int fn##_after(const state_machine_t *m, const state_machine_hook_ctx_t *hc)            \
+    {                                                                                              \
+        fn(m, hc->event, hc->payload);                                                             \
+        return 0;                                                                                  \
+    }
+#define CONN_TRANSITION(src, scount, gds, gcount, tgt, refs, act, ord)                             \
+    STATE_MACHINE_TRANSITION(src, scount, gds, gcount, tgt, &(refs)[(act)], 1, ord)
+#define CONN_TRANSITION_NG(src, scount, tgt, refs, act, ord)                                       \
+    STATE_MACHINE_TRANSITION(src, scount, NULL, 0, tgt, &(refs)[(act)], 1, ord)
 
 typedef UINT32 ConnColor;
 #define CONN_RGB(r, g, b)                                                                          \
