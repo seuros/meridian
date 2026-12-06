@@ -101,3 +101,6 @@ Graphics and splash art:
   current Conn UI uses generated splash palette/coverage planes from
   `conn/art/splash/` and `conn/tools/bake_splash.rb`, with per-file SPDX metadata in those source
   assets.
+
+* The FreeBSD beastie head in `conn/art/splash/freebsd.svg` was supplied by
+  Alexander Ziaee (@concussious) of the FreeBSD project.

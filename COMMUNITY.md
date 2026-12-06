@@ -22,7 +22,7 @@ If you have SVG or illustration skills, any of the logos could use love:
 | `macos.svg` | passable | Apple logo from Wikimedia -- shape ok, could be cleaner |
 | `openbsd.svg` | ok | Puffy from Wikimedia, complex path |
 | `netbsd.svg` | ok | Flag + pole extracted from official SVG |
-| `freebsd.svg` | rough | Hand-drawn beastie -- really needs a proper source |
+| `freebsd.svg` | good | Official beastie head, supplied by Alexander Ziaee (FreeBSD) |
 | `dragonfly.svg` | rough | Hand-drawn insect silhouette |
 | `arch.svg` | rough | Hand-drawn A logo |
 | `windows.svg` | rough | Four squares -- works but basic |
