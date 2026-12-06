@@ -1,5 +1,18 @@
 # Changelog
 
+## [2026.12.5](https://github.com/seuros/meridian/compare/v2026.12.3...v2026.12.5) (2026-12-06)
+
+
+### Features
+
+* **conn:** port the Conn FSMs to libstatemachines epoch 2 ([7776a58](https://github.com/seuros/meridian/commit/7776a587e0b13d26f4bd5b2df552521a0512cfd7))
+* **conn:** swap in the official FreeBSD beastie logo ([5b5d2ee](https://github.com/seuros/meridian/commit/5b5d2ee7b737d274d250e48be99254a17b55dade))
+
+
+### Refactoring
+
+* **conn:** drive widgets and ui through libstatemachines tables ([1e01ce4](https://github.com/seuros/meridian/commit/1e01ce4adaf4dd955d0bd25dec25969c291b0043))
+
 ## [2026.12.3](https://github.com/seuros/meridian/compare/v2026.12.2...v2026.12.3) (2026-11-28)
 
 
