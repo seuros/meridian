@@ -24,7 +24,7 @@ If you have SVG or illustration skills, any of the logos could use love:
 | `netbsd.svg` | ok | Flag + pole extracted from official SVG |
 | `freebsd.svg` | good | Official beastie head, supplied by Alexander Ziaee (FreeBSD) |
 | `dragonfly.svg` | good | Clean hand-drawn top-down dragonfly, flat fills |
-| `arch.svg` | rough | Hand-drawn A logo |
+| `arch.svg` | good | Official logo shape (Simple Icons, CC0), trademark mark removed |
 | `windows.svg` | rough | Four squares -- works but basic |
 | `9front.svg` | rough | Hand-drawn rabbit |
 | `linux.svg` | rough | Hand-drawn Tux |
