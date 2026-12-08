@@ -1,5 +1,17 @@
 # Changelog
 
+## [2026.13.0](https://github.com/seuros/meridian/compare/v2026.12.5...v2026.13.0) (2026-12-08)
+
+
+### Features
+
+* **conn:** redraw the DragonFly BSD splash logo ([602df03](https://github.com/seuros/meridian/commit/602df03597f573c2711e987ec2d9e371ece08b33))
+
+
+### Fixes
+
+* **bsd:** pick DragonFly's own UFS /boot for currdev, not the first UFS volume ([674d29e](https://github.com/seuros/meridian/commit/674d29ebb82357cd0b9a304138a4c87ae19c3168))
+
 ## [2026.12.5](https://github.com/seuros/meridian/compare/v2026.12.3...v2026.12.5) (2026-12-06)
 
 
