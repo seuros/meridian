@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026.14.0](https://github.com/seuros/meridian/compare/v2026.13.0...v2026.14.0) (2026-12-08)
+
+
+### Features
+
+* **conn:** use the official Arch Linux logo shape for the splash ([23f5589](https://github.com/seuros/meridian/commit/23f55899eb6fc5cddca3fa1216f6a50667cc4d49))
+
 ## [2026.13.0](https://github.com/seuros/meridian/compare/v2026.12.5...v2026.13.0) (2026-12-08)
 
 
