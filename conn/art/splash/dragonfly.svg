@@ -1,18 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 Abdelkader Boudih <oss@seuros.com> -->
-<!-- DragonFly BSD: a dragonfly, slim body, head, four wings. -->
+<!-- DragonFly BSD: top-down dragonfly, mirrored wing pairs, segmented abdomen. Flat fills; #000 = holes. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <g id="wings">
+      <!-- forewing -->
+      <path fill="#A9D4F5" d="M120 80 C92 50 44 34 12 48 C8 66 44 90 118 94 Z"/>
+      <!-- hindwing -->
+      <path fill="#6FA8E8" d="M120 98 C90 94 42 110 26 138 C40 154 88 146 120 112 Z"/>
+      <!-- veins (black = transparent cut-outs) -->
+      <path fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"
+            d="M116 88 C84 74 52 62 22 54 M116 106 C84 108 54 120 36 138"/>
+    </g>
+  </defs>
+  <use href="#wings"/>
+  <g transform="translate(256 0) scale(-1 1)"><use href="#wings"/></g>
   <g fill="#3B7DD8">
-    <!-- head + body -->
-    <circle cx="128" cy="52" r="18"/>
-    <path d="M120 70 h16 l-4 150 h-8 z"/>
+    <!-- eyes -->
+    <circle cx="114" cy="40" r="11"/>
+    <circle cx="142" cy="40" r="11"/>
+    <!-- thorax -->
+    <ellipse cx="128" cy="86" rx="14" ry="22"/>
+    <!-- abdomen, tapering -->
+    <path d="M119 106 h18 l-3 124 q-6 8 -12 0 z"/>
   </g>
-  <g fill="#A9D4F5" fill-opacity="0.92">
-    <!-- wings -->
-    <ellipse cx="80"  cy="96"  rx="58" ry="16" transform="rotate(-18 80 96)"/>
-    <ellipse cx="176" cy="96"  rx="58" ry="16" transform="rotate(18 176 96)"/>
-    <ellipse cx="86"  cy="132" rx="48" ry="13" transform="rotate(-12 86 132)"/>
-    <ellipse cx="170" cy="132" rx="48" ry="13" transform="rotate(12 170 132)"/>
+  <!-- head between the eyes -->
+  <circle cx="128" cy="46" r="10" fill="#1F4E9C"/>
+  <!-- abdomen segment gaps -->
+  <g stroke="#000" stroke-width="2.5">
+    <path d="M118 128 h20 M119 148 h18 M120 168 h16 M121 188 h14 M122 208 h12"/>
   </g>
 </svg>

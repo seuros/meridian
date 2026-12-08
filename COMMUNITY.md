@@ -23,7 +23,7 @@ If you have SVG or illustration skills, any of the logos could use love:
 | `openbsd.svg` | ok | Puffy from Wikimedia, complex path |
 | `netbsd.svg` | ok | Flag + pole extracted from official SVG |
 | `freebsd.svg` | good | Official beastie head, supplied by Alexander Ziaee (FreeBSD) |
-| `dragonfly.svg` | rough | Hand-drawn insect silhouette |
+| `dragonfly.svg` | good | Clean hand-drawn top-down dragonfly, flat fills |
 | `arch.svg` | rough | Hand-drawn A logo |
 | `windows.svg` | rough | Four squares -- works but basic |
 | `9front.svg` | rough | Hand-drawn rabbit |
