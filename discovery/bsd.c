@@ -273,6 +273,7 @@ CHAR16 *DragonFlyCurrdevOption(VOID)
 {
     UINTN Index;
     EFI_HANDLE TargetHandle;
+    EFI_HANDLE FallbackHandle;
     EFI_STATUS Status;
     UINTN HandleCount;
     EFI_HANDLE *Handles;
@@ -280,6 +281,7 @@ CHAR16 *DragonFlyCurrdevOption(VOID)
     INTN FoundPart;
 
     TargetHandle = NULL;
+    FallbackHandle = NULL;
     for (Index = 0; Index < VolumesCount; Index++) {
         MERIDIAN_VOLUME *Volume = Volumes[Index];
         if (Volume == NULL || Volume->DeviceHandle == NULL) {
@@ -287,9 +289,18 @@ CHAR16 *DragonFlyCurrdevOption(VOID)
         }
         if (Volume->FSType == FS_TYPE_UFS ||
             GuidsAreEqual(&Volume->PartTypeGuid, &GuidFreeBsdUfs)) {
-            TargetHandle = Volume->DeviceHandle;
-            break;
+            if (Volume->RootDir != NULL && (FileExists(Volume->RootDir, L"dloader.rc") ||
+                                            FileExists(Volume->RootDir, L"boot\\dloader.rc"))) {
+                TargetHandle = Volume->DeviceHandle;
+                break;
+            }
+            if (FallbackHandle == NULL) {
+                FallbackHandle = Volume->DeviceHandle;
+            }
         }
+    }
+    if (TargetHandle == NULL) {
+        TargetHandle = FallbackHandle;
     }
     if (TargetHandle == NULL) {
         return NULL;
